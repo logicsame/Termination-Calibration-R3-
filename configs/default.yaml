@@ -1,0 +1,42 @@
+# Model
+base_model: "pixas/DECS_7B"
+seed: 42
+output_root: "training_output"
+
+# Data
+n_gsm8k_train: 7500
+n_math_train: 7500
+
+# GRPO hyperparameters
+learning_rate: 1e-6
+max_steps: 450
+warmup_steps: 0
+num_generations: 8
+per_device_train_batch_size: 4
+gradient_accumulation_steps: 8
+max_prompt_length: 512
+max_completion_length: 4096
+temperature: 1.0
+top_p: 1.0
+beta: 0.0
+epsilon: 0.2
+logging_steps: 1
+save_steps: 50
+save_total_limit: 2
+
+# Reward-specific
+R2_lambda: 1.0
+R3_calibration_factor: 1.2
+R3_warmup_steps: 200
+R3_partial_reward: 0.3
+R3_history_size: 5000
+R4_diversity_threshold: 0.6
+R4_window_tokens: 100
+R4_min_tokens_for_check: 100
+R4_partial_reward: 0.3
+R5_difficulty_window: 50
+R5_easy_target: 300
+R5_medium_target: 500
+R5_hard_target: 800
+R5_length_tolerance: 0.5
+R5_partial_reward: 0.3
