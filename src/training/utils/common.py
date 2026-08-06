@@ -95,9 +95,29 @@ def extract_boxed(text: str) -> str:
             out.append(c)
         i += 1
     return "".join(out).strip()
-def push_checkpoint_to_hf(checkpoint_path: str, reward_type: str, step: int):
-    """Upload checkpoint to HF for cross-account resume."""
-    repo_id = f"{CONFIG['HF_USERNAME']}/paper2-{reward_type.lower()}-step{step}"
+
+def extract_gsm8k_answer(solution: str) -> str:
+    m = re.search(r"####\s*(-?[\d,]+(?:\.\d+)?)", solution)
+    return m.group(1).replace(",", "").strip() if m else ""
+
+import os
+from huggingface_hub import HfApi, snapshot_download, login
+
+def hf_login():
+    """Call once at startup."""
+    token = os.environ.get("HF_TOKEN", "")
+    if not token:
+        raise EnvironmentError("HF_TOKEN not set.")
+    login(token=token)
+    print("✅ HuggingFace login successful")
+
+
+def push_checkpoint_to_hf(checkpoint_path: str, reward_type: str, step: int) -> str:
+    username = os.environ.get("HF_USERNAME", "")
+    if not username:
+        raise EnvironmentError("HF_USERNAME not set.")
+    
+    repo_id = f"{username}/paper2-{reward_type.lower()}-step{step}"
     api = HfApi()
     api.create_repo(repo_id=repo_id, private=False, exist_ok=True)
     print(f"📤 Uploading to {repo_id}...")
@@ -108,12 +128,9 @@ def push_checkpoint_to_hf(checkpoint_path: str, reward_type: str, step: int):
     )
     print(f"✅ Done: https://huggingface.co/{repo_id}")
     return repo_id
-def extract_gsm8k_answer(solution: str) -> str:
-    m = re.search(r"####\s*(-?[\d,]+(?:\.\d+)?)", solution)
-    return m.group(1).replace(",", "").strip() if m else ""
 
-def download_checkpoint_from_hf(repo_id: str, local_path: str):
-    """Download checkpoint from HF to resume training."""
+
+def download_checkpoint_from_hf(repo_id: str, local_path: str) -> str:
     print(f"📥 Downloading {repo_id}...")
     path = snapshot_download(repo_id=repo_id, local_dir=local_path)
     print(f"✅ Downloaded to: {path}")

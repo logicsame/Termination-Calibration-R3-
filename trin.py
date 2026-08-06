@@ -957,7 +957,7 @@ except ImportError:
     print("⚠️  math_verify not installed — using regex/numeric fallback only")
 
 # HF login
-HF_TOKEN = os.environ.get("HF_TOKEN", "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")
+HF_TOKEN = os.environ.get("HF_TOKEN", "")
 if HF_TOKEN:
     try:
         login(token=HF_TOKEN)

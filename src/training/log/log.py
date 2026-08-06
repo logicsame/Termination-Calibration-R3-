@@ -5,6 +5,7 @@ import json
 from src.training.utils.config import CONFIG
 from pathlib import Path
 from huggingface_hub import HfApi, snapshot_download
+from src.training.utils.common import push_checkpoint_to_hf
 
 
 class JSONLogger(TrainerCallback):
