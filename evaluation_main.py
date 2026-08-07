@@ -26,9 +26,7 @@ TOKEN_LIMITS = [300,500,1000,2000,4000]
 TEST_DATASETS = {
     'gsm8k': (load_gsm8k, 'math'),
     'math_test': (load_math_test, 'math'),
-    # 'gpqa': (load_gpqa, 'multiple_choice'), 
     'arc_challenge': (load_arc_challenge, 'multiple_choice')
-    # 'aime': (load_aime, 'math')
 }
 
 SAMPLES_PER_DATASET = 300
@@ -38,11 +36,9 @@ OUTPUT_DIR.mkdir(exist_ok=True)
 
 def main(start_id: int = 0, end_id: int = None):
     from huggingface_hub import login
-    login(token=os.environ.get("HF_TOKEN", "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"))
+    login(token=os.environ.get("HF_TOKEN", ""))
     run_token_ablation(start_id=start_id, end_id=end_id)
 
 if __name__ == "__main__":
-    START_ID = 0
-    END_ID   = 300
 
-    main(start_id=START_ID, end_id=END_ID)
+    main()
