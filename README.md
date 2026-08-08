@@ -232,4 +232,4 @@ Code released under the [MIT License](LICENSE). Trained checkpoints and evaluati
 
 ## Acknowledgements
 
-Backbones: [DeepSeek-R1-Distill](https://github.com/deepseek-ai/DeepSeek-R1) series (Qwen-7B, Llama-8B, Qwen-1.5B). Training built on [TRL](https://github.com/huggingface/trl)'s `GRPOTrainer` with [vLLM](https://github.com/vllm-project/vllm) rollouts. Baselines evaluated from officially released checkpoints: [LASER-DE](https://github.com/hkust-nlp/Laser), [DECS](https://pixas.github.io/decs-iclr26-site/).
+Backbones: [DeepSeek-R1-Distill](https://github.com/deepseek-ai/DeepSeek-R1) series (Qwen-7B, Llama-8B, Qwen-1.5B). Training built on [TRL](https://github.com/huggingface/trl)'s `GRPOTrainer` with [vLLM](https://github.com/vllm-project/vllm) rollouts. Baselines evaluated from officially released checkpoint [DECS](https://pixas.github.io/decs-iclr26-site/).
