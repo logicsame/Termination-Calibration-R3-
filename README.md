@@ -4,45 +4,55 @@
 
 <div align="center">
 
-[![Paper](https://img.shields.io/badge/Paper-arXiv-b31b1b?logo=arxiv&logoColor=white)](https://arxiv.org/abs/XXXX.XXXXX)
-[![HF Datasets](https://img.shields.io/badge/🤗%20Datasets-Evaluation%20Grid-yellow)](https://huggingface.co/datasets/YOUR_HF_ORG/termination-calibration-eval)
-[![HF Models](https://img.shields.io/badge/🤗%20Models-R1%20%7C%20R3%20checkpoints-yellow)](https://huggingface.co/YOUR_HF_ORG)
+[![HF Models](https://img.shields.io/badge/🤗%20Models-R1%20%7C%20R3%20checkpoints-yellow)](https://huggingface.co/Md-Hakim)
+[![HF Dataset](https://img.shields.io/badge/🤗%20Dataset-Rollouts-yellow)](https://huggingface.co/datasets/Md-Hakim/Termination_Calibration_R3)
+[![Project page](https://img.shields.io/badge/Project-Page-177245)](https://logicsame.github.io/)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 </div>
 
-> **TL;DR** — Under deployment token budgets, reasoning models don't fail because they can't solve the problem. They fail because they don't *stop*. Nearly half of a distilled model's truncated generations already contain the correct answer — computed, but never expressed. We introduce **R3**, a single trajectory-level reward that calibrates *when to stop* to the policy's own recent correct-solution lengths. No auxiliary judge, no token-level labels, no curriculum. R3 matches or exceeds specialized efficiency methods at roughly half the tokens and twice the speed.
+> **TL;DR** — Under deployment token budgets, reasoning models mostly fail not because they cannot solve the problem, but because they do not *stop*. Forced to answer when a 1,000-token budget runs out, a distilled 7B model's MATH-500 accuracy rises from 34.1% to 55.5%: answers computed, but never expressed. We introduce **R3**, a single trajectory-level reward that calibrates *when to stop* to the policy's own recent correct-solution lengths. No auxiliary judge, no token-level labels, no curriculum. R3 exceeds LASER-DE and DECS in all 30 budget–dataset comparisons at roughly half their tokens and about twice their speed (ICLR 2027).
 
 ---
 
 ## Overview
 
-Reasoning models trained with RLVR (o1, DeepSeek-R1, Kimi k1.5, etc.) are evaluated under generous token budgets but deployed under hard ones. This repository is the full, reproducible implementation behind our diagnosis of that gap and our fix:
+Reasoning models trained with RLVR (o1, DeepSeek-R1, Kimi k1.5, etc.) are evaluated under generous token budgets but deployed under hard ones. This repository is the implementation behind our diagnosis of that gap and our fix:
 
-- **Diagnosis**: budgeted accuracy decomposes exactly into *completion rate* × *per-completion accuracy* (Eq. 2 in the paper). Across an 11-model, 3-dataset, 5-budget grid (~49,500 budgeted assessments), we show per-completion accuracy is nearly budget-invariant — the steep accuracy-vs-budget curves the field reports are **completion curves**, not capability curves.
-- **Mechanism**: **R3** is a single trajectory-level GRPO reward. It grants full credit to a correct rollout only if its length falls within a threshold `τ_t = 1.2 × median(recent correct-solution lengths)`. The threshold self-calibrates as the policy improves — no fixed target, no external judge, no curriculum schedule.
-- **Result**: R3 raises MATH-500 accuracy at a 4,000-token budget from 75.0% (base) to 90.3%, while cutting mean generation from 2,358 → 738 tokens — at roughly half the tokens and 2× the speed of specialized efficiency baselines (LASER-DE, DECS), evaluated under one uniform enforced-budget protocol.
-- **Causal isolation**: R1 (correctness-only) and R3 share identical data, steps, and optimizer — the only difference is the termination term — so the R3 − R1 gap isolates the causal contribution of termination calibration from all other effects of RL training.
+- **Diagnosis**: budgeted accuracy obeys an exact identity, `Acc(B) = c(B)·A_c(B) + (1 − c(B))·A_t(B)` — completion rate `c(B)`, per-completion accuracy `A_c(B)`, and the accuracy credited to truncated traces `A_t(B)`. Across an 11-model, 3-dataset, 5-budget grid (~49,500 budgeted assessments), per-completion accuracy barely moves with budget (90–94% wherever completions are plentiful; −3.0 to +3.7 points on problems both models complete) — the steep accuracy-vs-budget curves the field reports are mainly **completion curves**, not capability curves.
+- **Mechanism**: **R3** is a single trajectory-level GRPO reward. It grants full credit to a correct rollout only if its length falls within a threshold `τ_t = 1.2 × max(median(recent correct-solution lengths), 100)`. The threshold self-calibrates as the policy improves — no fixed target, no external judge, no curriculum schedule.
+- **Result**: on MATH-500 at a 4,000-token budget, R3 raises accuracy from 74.9% (base) to 90.3% while cutting mean generation from 2,344 to 738 tokens, and generates about half the tokens of LASER-DE and DECS (738 vs. 1,413–1,515) at about twice their speed (13.8 s vs. 27.9–29.5 s per problem), all under one uniform enforced-budget protocol. Against six released efficiency methods, R3 scores higher in 81 of 90 budget–dataset comparisons.
+- **Causal isolation**: R1 (correctness-only) and R3 share identical data, steps and optimizer — the only difference is the termination term — so the R3 − R1 gap isolates the contribution of termination calibration from all other effects of RL training. A within-run control (the first 200 steps of the R3 run use correctness-only reward) timestamps the mechanism.
 
-This repo contains everything needed to reproduce every table and figure in the paper: training code for all reward conditions (R1–R5), the full evaluation harness (budgeted grid, truncation classifier, answer extractor, latent-answer scans), and the analysis notebooks used to generate the reported statistics.
+This repo contains the training code for the reward conditions, the evaluation harness (budgeted grid, truncation classifier, answer extractor) and the scripts used to produce the reported statistics.
 
-📄 **Paper**: [arXiv:XXXX.XXXXX](https://arxiv.org/abs/XXXX.XXXXX)
-🤗 **Evaluation dataset / budgeted grid results**: [huggingface.co/datasets/YOUR_HF_ORG/termination-calibration-eval](https://huggingface.co/datasets/YOUR_HF_ORG/termination-calibration-eval)
-🤗 **Trained checkpoints (R1, R3 × 3 backbones)**: [huggingface.co/YOUR_HF_ORG](https://huggingface.co/YOUR_HF_ORG)
+🤗 **Rollout dataset**: [huggingface.co/datasets/Md-Hakim/Termination_Calibration_R3](https://huggingface.co/datasets/Md-Hakim/Termination_Calibration_R3)
+🤗 **Trained checkpoints (R1, R3 × 3 backbones)**: [huggingface.co/Md-Hakim](https://huggingface.co/Md-Hakim)
+🌐 **Project page**: [logicsame.github.io](https://logicsame.github.io/)
+
+### Released checkpoints
+
+| Backbone | R1 (correctness-only) | R3 (termination calibration) |
+|---|---|---|
+| DeepSeek-R1-Distill-Qwen-7B | [`Md-Hakim/Deepseek_qwen_7b_Reward1`](https://huggingface.co/Md-Hakim/Deepseek_qwen_7b_Reward1) | [`Md-Hakim/Deepseek_qwen_7b_Reward3`](https://huggingface.co/Md-Hakim/Deepseek_qwen_7b_Reward3) |
+| DeepSeek-R1-Distill-Llama-8B | [`Md-Hakim/DeepSeek_llama_8b_Reward1`](https://huggingface.co/Md-Hakim/DeepSeek_llama_8b_Reward1) | [`Md-Hakim/DeepSeek_llama_8b_Reward3`](https://huggingface.co/Md-Hakim/DeepSeek_llama_8b_Reward3) |
+| DeepSeek-R1-Distill-Qwen-1.5B | [`Md-Hakim/DeepSeek_qwen_1.5b_Reward1`](https://huggingface.co/Md-Hakim/DeepSeek_qwen_1.5b_Reward1) | [`Md-Hakim/DeepSeek_qwen_1.5b_Reward3`](https://huggingface.co/Md-Hakim/DeepSeek_qwen_1.5b_Reward3) |
+
+Composition condition (R3 applied to the released DECS-7B checkpoint): [`Md-Hakim/Decs_Reward3`](https://huggingface.co/Md-Hakim/Decs_Reward3).
 
 ---
 
 ## Repository structure
 
 ```
-TERMINATION-CALIBRATION-R3/
+Termination-Calibration-R3-/
 ├── configs/                       # experiment configs (backbone, reward, budget grid)
 ├── src/
 │   ├── evaluation/
 │   │   ├── dataset/                dataset.py          # HF dataset loading / upload
 │   │   ├── prompt/                 prompt.py            # shared eval prompt templates
 │   │   └── utils/
-│   │       ├── ablation.py         # token-budget ablation sweep (300/500/1k/2k/4k)
+│   │       ├── ablation.py         # token-budget sweep (300/500/1k/2k/4k)
 │   │       ├── math_validator.py   # symbolic + numeric MATH answer validation
 │   │       ├── model_manager.py    # vLLM-backed model loading & generation
 │   │       ├── prober.py           # cross-model prober (identical prompts, all models)
@@ -52,7 +62,7 @@ TERMINATION-CALIBRATION-R3/
 │   │   ├── log/                     JSONL training logs, reward-state checkpoints
 │   │   ├── prompt/                  prompt.py
 │   │   ├── rewards/
-│   │   │   ├── build_reward.py      # reward factory (R1–R5)
+│   │   │   ├── build_reward.py      # reward factory
 │   │   │   ├── R1.py                # correctness-only
 │   │   │   ├── R3.py                # termination calibration (ours)
 │   │   │   └── reward_wrapper.py    # rollout buffer + logging wrapper
@@ -74,8 +84,8 @@ TERMINATION-CALIBRATION-R3/
 ## Installation
 
 ```bash
-git clone https://github.com/YOUR_GH_ORG/termination-calibration-r3.git
-cd termination-calibration-r3
+git clone https://github.com/logicsame/Termination-Calibration-R3-.git
+cd Termination-Calibration-R3-
 pip install -r requirements.txt
 ```
 
@@ -89,9 +99,9 @@ vllm>=0.6.6
 math-verify>=0.5.2
 ```
 
-Training was run on **2× H200** (per arm) via `TRL`'s `GRPOTrainer` with vLLM rollouts, bf16, and gradient checkpointing. A single 7B arm takes ≈12.6 H200-hours for 450 steps. Modal deployment is supported out of the box (see [Training on Modal](#training-on-modal) below); a local multi-GPU box works identically without it.
+Each training arm was run on **2× H200** via TRL's `GRPOTrainer` with vLLM rollouts, bf16 and gradient checkpointing. A single 7B arm takes ≈12.6 H200-hours for 450 steps. Modal deployment is supported (see [Training on Modal](#training-on-modal)); a local multi-GPU machine works the same way without it.
 
-Set your HuggingFace token before running anything that pushes/pulls checkpoints:
+Set your HuggingFace token before running anything that pushes or pulls checkpoints:
 
 ```bash
 export HF_TOKEN=hf_...
@@ -102,14 +112,14 @@ export HF_TOKEN=hf_...
 ## Quickstart: train R3 from scratch
 
 ```bash
-python train_main.py --rewards R3
+python train_main.py --rewards R3 --model deepseek-ai/DeepSeek-R1-Distill-Qwen-7B
 ```
 
-That's it — this reproduces the R3 arm on the default backbone (`Qwen2.5-7B` in config; set `--model` to reproduce a specific paper backbone, see below) using the paper's exact hyperparameters (GRPO, 450 steps, group size 8, learning rate 1e-6, warm-up `T_w=200`, calibration factor `1.2×`, partial credit `0.3`, window `W=5000`).
+This reproduces the main R3 arm with the paper's hyperparameters (GRPO, 450 steps, group size 8, learning rate 1e-6, warm-up `T_w=200`, calibration factor `1.2×`, partial credit `0.3`, window `W=5000`, median floor 100 tokens). Always pass `--model` explicitly: the default backbone in `config.py` is not necessarily one of the paper's backbones.
 
 ### CLI reference
 
-`train_main.py` is a thin, fully-overridable wrapper around `src/training/utils/config.py::CONFIG`. Only pass what you want to change — everything else falls back to the paper's defaults.
+`train_main.py` is a thin, fully overridable wrapper around `src/training/utils/config.py::CONFIG`. Only pass what you want to change — everything else falls back to the defaults.
 
 ```bash
 python train_main.py \
@@ -122,9 +132,9 @@ python train_main.py \
 
 | Flag | Default | Description |
 |---|---|---|
-| `--rewards` | `R3` | Comma-separated list of reward conditions to run sequentially. Valid: `R1` (correctness-only control), `R3` (termination calibration). |
-| `--model` | config default | Any HuggingFace model ID. Use one of the three paper backbones to reproduce our results exactly (below). |
-| `--output_root` | config default | Where run directories (checkpoints, logs, reward-state, rollouts) are written. |
+| `--rewards` | `R3` | Comma-separated list of reward conditions to run sequentially: `R1` (correctness-only control), `R3` (termination calibration). |
+| `--model` | config default | Any HuggingFace model ID. Use one of the three paper backbones (below) to reproduce the paper. |
+| `--output_root` | config default | Where run directories (checkpoints, logs, reward state, rollouts) are written. |
 | `--max_steps` | `450` | Training steps. |
 | `--learning_rate` | `1e-6` | GRPO learning rate. |
 
@@ -136,7 +146,7 @@ python train_main.py --rewards R1,R3 --model deepseek-ai/DeepSeek-R1-Distill-Lla
 python train_main.py --rewards R1,R3 --model deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B
 ```
 
-Each call trains R1 and R3 back-to-back on the same base model, sharing data (7,500 GSM8K + 7,500 MATH train-split problems, seed 42), steps, and optimizer — this is the paper's **causal isolation design**: the R3 − R1 difference attributes the entire gap to the termination term, since nothing else differs between the two runs.
+Each call trains R1 and R3 back to back on the same base model, sharing data (7,500 GSM8K + 7,500 MATH training problems, seed 42), steps and optimizer. This is the paper's causal design: the R3 − R1 difference isolates the termination term, since nothing else differs between the two runs.
 
 ### What gets written
 
@@ -146,22 +156,24 @@ Every run produces, under `{output_root}/{run_id}/`:
 model/final/                 trained checkpoint + tokenizer
 reward_state/                per-checkpoint reward state (τ_t history, correct-length window)
 rollouts/                    sampled rollouts + per-rollout diagnostics, dumped every save_steps
-config.json                  exact config used for this run (for exact reproduction)
+config.json                  exact config used for this run
 dataset_info.json            dataset composition + shuffle seed
 training_log.jsonl           step-by-step training log (loss, reward, entropy, τ_t, ...)
-summary.json                 final metrics + checkpoint path + next-phase pointer
+summary.json                 final metrics + checkpoint path
 ```
 
-Checkpoints are also pushed to the Hub every `save_steps` and at the end of training (see `push_checkpoint_to_hf` in `trainer.py`) — set `HF_USERNAME` in `src/training/utils/config.py` to your own namespace before running if you intend to publish your own checkpoints.
+Checkpoints are also pushed to the Hub every `save_steps` and at the end of training (see `push_checkpoint_to_hf` in `trainer.py`). Set `HF_USERNAME` in `src/training/utils/config.py` to your own namespace before running if you intend to publish your own checkpoints.
 
 ### The reward conditions
 
 | Reward | What it does | Role in the paper |
 |---|---|---|
-| **R1** | Correctness only. `reward = 1` if answer matches ground truth, else `0`. | Matched control — isolates the termination term when compared against R3. Also demonstrates the standard RLVR recipe's failure mode: it *worsens* tight-budget accuracy relative to the untrained base. |
-| **R3** | Termination calibration (ours). Full credit (`1.0`) for a correct answer within `τ_t = 1.2 × median(recent correct lengths)`; partial credit (`0.3`) for correct-but-verbose; `0` for incorrect, regardless of length. `τ_t` recomputes every step from a sliding window (`W=5,000`) of the policy's own correct-rollout lengths. Inactive for the first `T_w=200` steps (reduces exactly to R1) — this is the paper's within-run control. | The method. See `src/training/rewards/R3.py` and §4 of the paper. |
+| **R1** | Correctness only: `reward = 1` if the answer matches the ground truth, else `0`. | Matched control — isolates the termination term when compared against R3. It also shows the standard RLVR recipe's failure mode: at tight budgets it falls *below* the untrained base model. |
+| **R3** | Termination calibration (ours). Full credit (`1.0`) for a correct answer within `τ_t = 1.2 × max(median(recent correct lengths), 100)`; partial credit (`0.3`) for correct but longer answers; `0` for incorrect answers, regardless of length. `τ_t` is recomputed every step from a sliding window (`W=5,000`) of the policy's own correct-rollout lengths. Inactive for the first `T_w=200` steps, where it reduces exactly to R1 — the paper's within-run control. | The method. See `src/training/rewards/R3.py` and §2.3 of the paper. |
 
-`R2`, `R4`, `R5` (length-penalty, diversity-maintenance, and a from-scratch LASER-D-style reimplementation) are present in the reward factory for internal ablation but are **not** part of the paper's headline claims — `LASER_DE` in the results tables refers to the officially released checkpoint (`hkust-nlp/Laser`), evaluated from its released weights, not a reimplementation. See the paper's Appendix I for why this distinction matters for a fair comparison.
+The paper also reports a matched linear length penalty, **R2** (a correct answer earns `1 − 0.7·ℓ/4096`; Appendix R). It was trained later, with a re-implementation on a newer TRL release, so it is not one of the `--rewards` options above. Other conditions in the reward factory are internal ablations and are not part of the paper.
+
+`LASER-DE` and `DECS` in the results tables refer to the officially released checkpoints, evaluated from their released weights, not to re-implementations.
 
 ---
 
@@ -169,21 +181,21 @@ Checkpoints are also pushed to the Hub every `save_steps` and at the end of trai
 
 ```bash
 python -m src.evaluation_main \
-  --models Md-Hakim/paper2-r3-final deepseek-ai/DeepSeek-R1-Distill-Qwen-7B \
+  --models Md-Hakim/Deepseek_qwen_7b_Reward3 deepseek-ai/DeepSeek-R1-Distill-Qwen-7B \
   --datasets gsm8k math_test arc_challenge \
   --token_limits 300 500 1000 2000 4000 \
   --n_samples 300
 ```
 
-This reproduces the paper's central instrument: every model answers the **same fixed problems**, under the **same hard token budgets**, with **one shared prompt template and one shared answer extractor** (`src/evaluation/utils/validator.py`) — deployment's rules, not any individual method's own harness. Every cell decomposes into the completion/capability identity (`Acc(B) = c(B)·A_c(B) + (1-c(B))·A_t(B)`) used throughout the paper's diagnosis.
+This reproduces the paper's central instrument: every model answers the **same fixed problems** (300 per dataset; 299 for MATH-500), under the **same hard token budgets**, with **one shared prompt template and one shared answer extractor** (`src/evaluation/utils/validator.py`), greedy decoding — deployment's rules, not any single method's own harness. Every cell can be decomposed with the identity `Acc(B) = c(B)·A_c(B) + (1 − c(B))·A_t(B)`.
 
 Key components of the evaluation stack:
 
 - **`prober.py`** — `CrossModelProber`: probes every model with identical prompts, vLLM-backed generation, greedy decoding, per-sample incremental checkpointing (survives interruption).
-- **`validator.py`** — the answer-extraction ladder: last balanced `\boxed{}` → multiple-choice letter → numeric fallback, with `symbolic_equal` for MATH-style symbolic equivalence (fractions, sqrt, mixed numbers) and full LaTeX normalization.
-- **`ablation.py`** — the token-budget sweep (`TOKEN_LIMITS = [300, 500, 1000, 2000, 4000]`) that produces the full accuracy/tokens/truncation/timing grid reported in the paper's Appendix C–E tables.
+- **`validator.py`** — the answer-extraction ladder: last balanced `\boxed{}` → multiple-choice letter → numeric fallback, with `symbolic_equal` for MATH-style symbolic equivalence (fractions, square roots, mixed numbers) and LaTeX normalization.
+- **`ablation.py`** — the token-budget sweep (`TOKEN_LIMITS = [300, 500, 1000, 2000, 4000]`) that produces the accuracy / tokens / truncation / timing grid reported in the paper's Appendix C.
 
-Results write incrementally to CSV (crash-safe) and a final `aggregate_results.csv` with accuracy, mean output tokens, and truncation rate per model × dataset × budget cell.
+Results are written incrementally to CSV (crash-safe), plus a final `aggregate_results.csv` with accuracy, mean output tokens and truncation rate per model × dataset × budget cell.
 
 ---
 
@@ -191,17 +203,17 @@ Results write incrementally to CSV (crash-safe) and a final `aggregate_results.c
 
 | Paper artifact | How to reproduce |
 |---|---|
-| Table 1 (main results) | `evaluation_main.py` on the 5 Qwen-7B-backbone models, budgets `{300, 1000, 4000}`, datasets `{math_test, gsm8k, arc_challenge}` |
-| Fig. 2 / decomposition (`Acc = c·A_c + (1-c)·A_t`) | computed post-hoc from the raw ablation CSVs — see `src/evaluation/utils/ablation.py::print_summary` and the decomposition cells in the analysis notebook |
-| Fig. 3 (training dynamics, τ_t trajectory) | parse `training_log.jsonl` + `reward_state/step_*.json` from an R3 run — `reward_median` is logged at every step |
-| Latent-answer scans (43.8% lenient / 8.5% strict) | run the truncation classifier + lenient/strict scan over truncated generations from the base model's saved rollouts (`rollouts/*_rollouts.json`) |
-| Cross-backbone replication (Table `h-replication`) | run the Quickstart command on all three backbones, then diff R3 vs R1 vs Base at the generous budget per backbone |
+| Table 1 (main results) | `evaluation_main.py` on the five Qwen-7B-backbone models (Base, R1, LASER-DE, DECS, R3) plus the four released baselines (DLER, LC-R1, Arora & Zanette, AdaptThink); datasets `{math_test, gsm8k, arc_challenge}`; Table 1 shows budgets `{300, 1000, 4000}` of the full five-budget grid. |
+| Fig. 2 / decomposition (`Acc = c·A_c + (1−c)·A_t`) | computed post hoc from the raw budget-sweep CSVs — see `src/evaluation/utils/ablation.py::print_summary`. |
+| Fig. 3 (training dynamics, τ_t trajectory) | parse `training_log.jsonl` + `reward_state/step_*.json` from an R3 run — `reward_median` is logged at every step. |
+| Latent-answer scans (43.6% lenient, 21.0% shuffled-answer chance; 7.0% strict; 8.2% scored-correct on AIME) | run the truncation classifier and the lenient / strict scans over the base model's **truncated** MATH-500 evaluation generations from the budgeted grid (all five budgets, n=1,070); the AIME rate uses the sampled AIME 2024 evaluation. |
+| Cross-backbone replication (Appendix H, Table 35) | run the training commands on all three backbones, then compare R3 vs. R1 vs. Base at the 4,000-token budget per backbone. |
 
 ---
 
 ## Training on Modal
 
-The training script auto-detects Modal (`USE_MODAL_DEPLOY=1`) and provisions an H200×1 (per-arm) function with persistent volumes for data and the HF cache:
+The training script detects Modal (`USE_MODAL_DEPLOY=1`) and provisions an H200 function per arm, with persistent volumes for data and the HF cache:
 
 ```bash
 USE_MODAL_DEPLOY=1 modal run train_main.py --rewards R1,R3
@@ -211,25 +223,10 @@ Without `USE_MODAL_DEPLOY`, the same script runs directly on any CUDA-visible ma
 
 ---
 
-## Citation
-
-If you use this code, the checkpoints, or the evaluation dataset, please cite:
-
-```bibtex
-@article{yourname2026termination,
-  title   = {Termination Calibration Recovers Answers That Reasoning Models Compute but Never Express},
-  author  = {Your Name and Coauthors},
-  journal = {arXiv preprint arXiv:XXXX.XXXXX},
-  year    = {2026}
-}
-```
-
----
-
 ## License
 
-Code released under the [MIT License](LICENSE). Trained checkpoints and evaluation datasets are released under their respective HuggingFace Hub licenses (see individual repo cards).
+Code released under the [MIT License](LICENSE). Trained checkpoints and the rollout dataset are released under their respective Hugging Face Hub licenses (see the individual repo cards).
 
 ## Acknowledgements
 
-Backbones: [DeepSeek-R1-Distill](https://github.com/deepseek-ai/DeepSeek-R1) series (Qwen-7B, Llama-8B, Qwen-1.5B). Training built on [TRL](https://github.com/huggingface/trl)'s `GRPOTrainer` with [vLLM](https://github.com/vllm-project/vllm) rollouts. Baselines evaluated from officially released checkpoint [DECS](https://pixas.github.io/decs-iclr26-site/).
+Backbones: the [DeepSeek-R1-Distill](https://github.com/deepseek-ai/DeepSeek-R1) series (Qwen-7B, Llama-8B, Qwen-1.5B). Training is built on [TRL](https://github.com/huggingface/trl)'s `GRPOTrainer` with [vLLM](https://github.com/vllm-project/vllm) rollouts. Baselines were evaluated from their officially released checkpoints: LASER-DE, [DECS](https://pixas.github.io/decs-iclr26-site/), DLER, LC-R1, Arora & Zanette, and AdaptThink.
